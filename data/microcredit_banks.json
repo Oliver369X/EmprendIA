@@ -1,0 +1,74 @@
+{
+  "FIE": {
+    "name": "Banco FIE",
+    "full_name": "Banco FIE S.A.",
+    "rate_microenterprise": 0.115,
+    "rate_small_business": 0.07,
+    "min_amount": 5000,
+    "max_amount": 500000,
+    "max_term_months": 60,
+    "currency": "Bs",
+    "requirements": [
+      "Negocio mínimo 6 meses operación",
+      "Capacidad de pago demostrada",
+      "Documento identidad vigente",
+      "Posibilidad sin NIT (negociable)"
+    ],
+    "focus": "Rural y microempresa",
+    "approval_days": 10,
+    "presence": "Nacional",
+    "contact": {
+      "phone": "800-10-4343",
+      "website": "https://www.bancofie.com.bo"
+    }
+  },
+  "Prodem": {
+    "name": "Banco Prodem",
+    "full_name": "Banco Prodem S.A.",
+    "rate_microenterprise": 0.10,
+    "rate_small_business": 0.07,
+    "min_amount": 10000,
+    "max_amount": 300000,
+    "max_term_months": 60,
+    "currency": "Bs",
+    "requirements": [
+      "Formalización requerida",
+      "NIT activo",
+      "Referencias comerciales",
+      "Capacidad de pago"
+    ],
+    "focus": "Pequeña empresa formal",
+    "approval_days": 15,
+    "presence": "Nacional",
+    "contact": {
+      "phone": "800-10-7233",
+      "website": "https://www.prodem.com.bo"
+    }
+  },
+  "Union": {
+    "name": "Banco Unión",
+    "full_name": "Banco Unión S.A.",
+    "rate_microenterprise": 0.095,
+    "rate_small_business": 0.08,
+    "min_amount": 5000,
+    "max_amount": 350000,
+    "max_term_months": 60,
+    "currency": "Bs",
+    "requirements": [
+      "Documento identidad",
+      "Comprobante ingresos",
+      "Avalista opcional",
+      "Cuenta en Banco Unión (recomendado)"
+    ],
+    "focus": "General",
+    "approval_days": 12,
+    "presence": "Nacional",
+    "contact": {
+      "phone": "800-10-8646",
+      "website": "https://www.bancounion.com.bo"
+    },
+    "note": "Aceptan Tigo Money como respaldo"
+  }
+}
+
+

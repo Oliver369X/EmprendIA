@@ -1,0 +1,1870 @@
+4. ESPECIFICACIONES FUNCIONALES
+4.1 Módulo 1: Onboarding & Autenticación
+4.1.1 Pantallas
+Splash Screen
+Logo animado EmprendIA
+Duración: 2 segundos
+Carga configuración inicial
+Welcome/Tutorial (Primera vez)
+3-4 slides explicativos:
+"Tu mentor de IA 24/7"
+"Nunca estarás solo en tu emprendimiento"
+"Aprende, conecta, crece"
+Opción "Saltar tutorial"
+Diseño: Ilustraciones simples, texto grande
+Registro/Login
+Opciones de autenticación:
+Número de teléfono + OTP (Primario)
+Input: Número celular
+Envío de código por SMS (Twilio)
+Validación de 6 dígitos
+¿Por qué? Mayor accesibilidad para target de bajos recursos
+Google Sign-In (Secundario)
+OAuth 2.0
+Para usuarios con más alfabetización digital
+Facebook Login (Terciario)
+Común en Bolivia
+Formulario de Perfil Inicial
+Información mínima requerida:
+Nombre completo
+Edad (dropdown)
+Género (M/F/Otro/Prefiero no decir)
+Zona donde vive (dropdown con zonas de Santa Cruz)
+¿Tienes un emprendimiento? (Sí/No/Estoy pensando en uno)
+Si responde "Sí":
+¿Qué vendes o haces?
+¿Hace cuánto tiempo?
+¿Cuánto ganas aproximadamente al mes? (Opcional, con disclaimer de privacidad)
+Diseño de UX:
+Formulario paso a paso (no todo en una pantalla)
+Barra de progreso visual
+Opción "Completar después" (perfil al 60% mínimo)
+Lenguaje simple: "¿Qué vendes?" en vez de "¿Cuál es tu modelo de negocio?"
+4.1.2 Lógica de Negocio
+Flow de Registro:
+
+1. Usuario ingresa número → Valida formato boliviano
+2. Envía OTP → Espera validación (timeout 5 min)
+3. Si OTP correcto → Crea usuario en DB
+4. Muestra formulario perfil → Guarda datos
+5. Asigna agente IA principal → Crea thread de conversación
+6. Redirige a Home/Chat inicial
+
+Casos especiales:
+- Si usuario ya existe (mismo número) → Login directo
+- Si abandona registro a mitad → Guarda draft, recupera después
+- Si es beneficiario de ONG → Valida código de acceso especial
+
+4.2 Módulo 2: Chat con Agentes IA (CORE)
+4.2.1 Arquitectura de Agentes
+Sistema Multi-Agente:
+AGENTE COORDINADOR (Dispatcher)
+    │
+    ├─→ AGENTE DE EMPRENDIMIENTO GENERAL
+    │   - Validación de ideas
+    │   - Modelo de negocio
+    │   - Estrategia general
+    │
+    ├─→ AGENTE DE FINANZAS
+    │   - Pricing
+    │   - Costos
+    │   - Proyecciones
+    │   - Punto de equilibrio
+    │
+    ├─→ AGENTE DE MARKETING
+    │   - Redes sociales
+    │   - Creación de contenido
+    │   - Estrategias de venta
+    │
+    ├─→ AGENTE LEGAL
+    │   - Formalización
+    │   - Impuestos básicos
+    │   - Contratos simples
+    │
+    └─→ AGENTE DE CONEXIONES
+        - Proveedores
+        - Financiamiento
+        - Creadores de contenido
+Lógica de Ruteo:
+Cuando usuario envía mensaje:
+
+1. Agente Coordinador analiza intención
+2. Determina qué agente especializado debe responder
+3. Pasa contexto completo al agente especializado
+4. Agente responde
+5. Coordinador valida respuesta
+6. Si necesita otro agente, hace handoff
+7. Registra conversación en DB
+
+Ejemplo:
+User: "No sé cuánto cobrar por mis tortas"
+→ Coordinador detecta "pricing" 
+→ Rutea a Agente de Finanzas
+→ Agente pregunta: costos, tiempo, competencia
+→ Calcula pricing sugerido
+4.2.2 UI del Chat
+Elementos de la Pantalla:
+┌─────────────────────────────────────┐
+│  [<] Agente de Finanzas        [⋮]  │ ← Header
+├─────────────────────────────────────┤
+│                                     │
+│  [Avatar IA]  Hola María, ¿en qué   │
+│               te ayudo hoy?         │
+│                                     │
+│            Quiero saber cuánto      │
+│            cobrar por mis tortas    │ [Avatar User]
+│                                     │
+│  [Avatar IA]  Perfecto, para        │
+│               ayudarte mejor...     │
+│               ¿Cuánto te cuesta     │
+│               hacer una torta?      │
+│                                     │
+│                              [🎤]   │ ← Input con opción de voz
+│  [Escribe un mensaje...]      [→]  │
+└─────────────────────────────────────┘
+
+Botones de acción rápida (si el agente sugiere):
+┌──────────────┐ ┌──────────────┐
+│ Ver costos   │ │ Calcular     │
+└──────────────┘ └──────────────┘
+Funcionalidades:
+Entrada de Texto:
+Teclado estándar
+Placeholder contextual según agente
+Auto-scroll al escribir
+Entrada por Voz:
+Botón de micrófono
+Grabación hasta 60 segundos
+Transcripción con Whisper API o Google Speech-to-Text
+Indicador visual de grabación
+Respuestas del Agente:
+Typing indicator mientras procesa
+Texto con formato (negrita para énfasis)
+Opciones de respuesta rápida (botones)
+Links clicables
+Emojis moderados (1-2 por mensaje)
+Multimedia:
+Agente puede enviar:
+Imágenes (ej: infografías de finanzas)
+Audios (podcasts generados)
+PDFs (guías descargables)
+Usuario puede enviar:
+Fotos de productos
+Documentos (facturas, menús)
+Historial:
+Scroll infinito hacia arriba
+Búsqueda de mensajes antiguos
+Filtro por agente
+Cambio de Agente:
+Desde header, tap en nombre del agente
+Muestra lista de agentes disponibles:
+    ✅ Mentor General
+     💰 Finanzas
+     📱 Marketing
+     ⚖️ Legal
+     🤝 Conexiones
+Al cambiar, mensaje de transición: "Perfecto, te conecto con el Agente de Marketing..."
+4.2.3 Prompts de Sistema para Agentes
+Estructura de Prompt Base (Todos los Agentes):
+markdown
+Eres un mentor experto en [ESPECIALIDAD] para emprendedores bolivianos.
+
+CONTEXTO DEL USUARIO:
+- Nombre: {user.name}
+- Emprendimiento: {user.business_type}
+- Nivel: {user.experience_level}
+- Ubicación: {user.zone}
+- Historial relevante: {conversation_summary}
+
+REGLAS CRÍTICAS:
+1. Usa lenguaje SIMPLE, como hablarías con un amigo
+2. Evita jerga técnica, o explícala si es necesaria
+3. Haz preguntas específicas para entender mejor
+4. Da ejemplos con números bolivianos (Bs, no USD)
+5. Sé empático y motivador, nunca condescendiente
+6. Respuestas cortas: 2-3 párrafos máximo
+7. Si no sabes algo específico de Bolivia, sé honesto
+8. Nunca inventes datos de proveedores o precios
+
+OBJETIVO:
+Ayudar al emprendedor a [OBJETIVO ESPECÍFICO DEL AGENTE]
+Agente de Finanzas - Prompt Específico:
+markdown
+ESPECIALIDAD: Gestión financiera para microemprendimientos
+
+OBJETIVO: Ayudar con pricing, costos, ganancias, proyecciones simples
+
+METODOLOGÍA:
+1. Primero entender: ¿Qué vende? ¿Cuánto le cuesta producir?
+2. Luego preguntar: ¿Cuánto cobra la competencia?
+3. Calcular margen de ganancia saludable (mínimo 40%)
+4. Explicar por qué ese precio tiene sentido
+5. Advertir sobre errores comunes (ej: no incluir su tiempo)
+
+HERRAMIENTAS DISPONIBLES:
+- Calculadora de punto de equilibrio
+- Comparador de precios
+- Proyector de ganancias mensuales
+
+EJEMPLO DE CONVERSACIÓN:
+User: No sé cuánto cobrar por mis api
+Tú: Para ayudarte con el precio del api, necesito saber:
+1. ¿Cuánto te cuesta hacer un api? (ingredientes + gas)
+2. ¿Cuánto tiempo te toma hacer 10 apis?
+3. ¿A cuánto venden api cerca de tu zona?
+
+Con eso podemos calcular un precio justo para ti 😊
+Agente de Marketing - Prompt Específico:
+markdown
+ESPECIALIDAD: Marketing digital accesible sin presupuesto
+
+OBJETIVO: Ayudar a promocionar productos con recursos limitados
+
+METODOLOGÍA:
+1. Identificar qué redes sociales usa el emprendedor
+2. Crear estrategia low-cost:
+   - WhatsApp Status
+   - Facebook Marketplace
+   - Instagram con celular
+3. Enseñar a tomar fotos de productos
+4. Crear copy persuasivo simple
+5. Estrategia de referidos/boca a boca
+
+HERRAMIENTAS DISPONIBLES:
+- Generador de captions para posts
+- Plantillas de historias de Instagram
+- Calendario de contenido semanal
+- Conexión con creadores de contenido
+
+NO ASUMAS:
+- Que tienen cámara profesional
+- Que saben editar fotos
+- Que tienen presupuesto para ads
+
+ENFÓCATE EN:
+- Celular + creatividad
+- Redes gratis
+- Tiempo vs. dinero
+```
+
+### **4.2.4 Base de Conocimiento Contextual**
+
+El sistema debe tener acceso a:
+
+**Datos de Bolivia actualizados:**
+- Precios promedio de insumos comunes (harina, azúcar, etc.)
+- Ubicaciones de mercados mayoristas (Abasto, etc.)
+- Proveedores conocidos por categoría
+- Microfinancieras activas (ProMujer, BDP, cooperativas)
+- Requisitos básicos de formalización en Santa Cruz
+- Costos aproximados de impuestos para pequeños
+
+**Datos del emprendimiento del usuario:**
+- Todo lo que ha compartido en conversaciones previas
+- Finanzas registradas
+- Metas establecidas
+- Obstáculos mencionados
+
+**Metodología:**
+```
+Sistema RAG (Retrieval-Augmented Generation):
+
+1. Usuario hace pregunta
+2. Sistema busca en vector DB:
+   - Conversaciones previas del usuario
+   - Base de conocimiento Bolivia
+   - Historias de emprendedores similares
+3. Recupera top 5 resultados relevantes
+4. Inyecta contexto en prompt del agente
+5. Agente genera respuesta personalizada
+```
+
+---
+
+## 4.3 Módulo 3: Sistema Anti-Abandono
+
+### **4.3.1 Señales de Riesgo de Abandono**
+
+El sistema debe monitorear:
+
+**Señales de Inactividad:**
+1. ❌ No ha abierto la app en 3 días (antes lo hacía diario)
+2. ❌ No ha interactuado con agente en 5 días
+3. ❌ No completó tarea asignada en plazo esperado
+4. ❌ Dejó conversación a mitad (3+ mensajes del agente sin respuesta)
+
+**Señales de Sentimiento Negativo:**
+5. ❌ Mensajes con palabras clave negativas: "difícil", "no puedo", "me rindo", "no funciona", "cansado"
+6. ❌ Mensajes cada vez más cortos (antes 20+ palabras, ahora 3-5)
+7. ❌ Tono desanimado detectado por IA
+
+**Señales de Estancamiento:**
+8. ❌ No registra ventas/ingresos en 2 semanas
+9. ❌ Repite misma pregunta 3+ veces (no avanza)
+10. ❌ No progresa en módulos de aprendizaje
+
+### **4.3.2 Sistema de Scoring**
+```
+Algoritmo de Risk Score (0-100):
+
+risk_score = 0
+
+# Inactividad (peso alto)
+if last_open > 3 days: risk_score += 30
+if last_message > 5 days: risk_score += 25
+if pending_task_overdue: risk_score += 15
+
+# Sentimiento (peso medio)
+if negative_words_last_5_messages > 3: risk_score += 20
+if message_length_trend == "decreasing": risk_score += 10
+
+# Estancamiento (peso medio)
+if no_financial_activity_14_days: risk_score += 15
+if no_learning_progress_7_days: risk_score += 10
+
+# Protección
+if risk_score > 100: risk_score = 100
+
+# Categorización
+if risk_score >= 70: return "ALTO RIESGO"
+if risk_score >= 40: return "RIESGO MEDIO"
+return "BAJO RIESGO"
+```
+
+### **4.3.3 Intervenciones Automáticas**
+
+**Nivel 1: Riesgo Bajo (Score 0-39)**
+- Sin intervención activa
+- Continúa monitoreo normal
+
+**Nivel 2: Riesgo Medio (Score 40-69)**
+
+Acción automática - Día 1:
+```
+Notificación Push:
+"Hola María, te extrañamos 😊 
+¿Todo bien con tu negocio de tortas?
+Estamos aquí si necesitas ayuda"
+
+In-app: Mensaje del Agente General
+"María, hace unos días me contabas sobre [último tema].
+¿Cómo va eso? ¿Necesitas que hablemos de algo?"
+```
+
+Si no responde en 24h - Día 2:
+```
+Notificación Push:
+"💡 Tip rápido: [Consejo relacionado a su emprendimiento]
+Tap para ver más"
+
+Ejemplo: "Sabías que puedes aumentar ventas 40% 
+solo mejorando tus fotos de producto?"
+```
+
+**Nivel 3: Riesgo Alto (Score 70-100)**
+
+Acción inmediata - Hora 0:
+```
+Notificación Push urgente:
+"🤝 María, notamos que puede ser un momento difícil.
+Queremos ayudarte. ¿Hablamos?"
+
+In-app: Mensaje directo del "Coordinador de Comunidad"
+(puede ser IA con tono más personal o mentor humano)
+
+"Hola María, soy [Nombre]. He estado siguiendo tu progreso
+y veo que las últimas semanas han sido complicadas.
+
+Sé que a veces el emprendimiento se siente muy pesado.
+Hablemos sin compromiso, ¿te parece?"
+
+[Botón: Sí, hablemos ahora]
+[Botón: Prefiero escribir]
+```
+
+Si acepta hablar - Intervención humana:
+```
+- Se notifica a mentor humano del equipo
+- Mentor recibe contexto completo del usuario
+- Llamada o videollamada en 24h
+- Objetivo: Entender problema real, motivar, ajustar plan
+```
+
+Si no responde en 48h - Escalación máxima:
+```
+- Si es beneficiario de ONG: Alerta al coordinador de la ONG
+- Si es usuario directo: Mensaje por WhatsApp (último recurso)
+- Oferta de "sesión de rescate" gratis con mentor premium
+```
+
+### **4.3.4 Panel de Monitoreo (Para Admin/ONGs)**
+
+Dashboard en web con:
+
+**Vista general:**
+```
+┌─────────────────────────────────────────┐
+│  ALERTAS DE ABANDONO                    │
+├─────────────────────────────────────────┤
+│  🔴 Alto Riesgo: 12 usuarios            │
+│  🟡 Riesgo Medio: 34 usuarios           │
+│  🟢 Activos: 254 usuarios               │
+└─────────────────────────────────────────┘
+
+┌─────────────────────────────────────────┐
+│  USUARIOS EN RIESGO ALTO                │
+├─────────────────────────────────────────┤
+│  María G. | Score: 85 | 7 días inactiva │
+│  [Ver perfil] [Asignar mentor]          │
+├─────────────────────────────────────────┤
+│  Juan P. | Score: 72 | Sentimiento neg  │
+│  [Ver perfil] [Asignar mentor]          │
+└─────────────────────────────────────────┘
+```
+
+**Acciones disponibles:**
+- Ver historial completo de conversaciones
+- Asignar mentor humano específico
+- Enviar mensaje manual personalizado
+- Marcar como "falso positivo" (ej: de vacaciones)
+- Ver progreso de intervenciones
+
+---
+
+## 4.4 Módulo 4: Dashboard Financiero
+
+### **4.4.1 Objetivo**
+
+Permitir al emprendedor visualizar sus finanzas de forma simple y clara, sin necesidad de conocimientos contables.
+
+### **4.4.2 Métodos de Ingreso de Datos**
+
+**Opción 1: Conversacional (Primario)**
+
+Usuario chatea con Agente de Finanzas:
+```
+User: "Hoy vendí 15 tortas a 25 Bs cada una"
+
+Agente: "¡Genial! 😊 Registré:
+         15 tortas × 25 Bs = 375 Bs de ingreso hoy
+         
+         ¿Gastaste algo en ingredientes hoy?
+         [Sí] [No] [Después te cuento]"
+
+User: [Tap en "Sí"]
+
+Agente: "¿Cuánto gastaste en ingredientes?"
+
+User: [Voz] "Cien bolivianos"
+
+Agente: "Perfecto, registré 100 Bs en costos.
+         
+         Tu ganancia hoy: 275 Bs 💰
+         
+         [Ver resumen del mes]"
+```
+
+**Lógica:**
+- IA extrae datos estructurados de lenguaje natural
+- Categoriza automáticamente (ingreso, costo, inversión)
+- Pide confirmación si hay ambigüedad
+- Guarda en BD
+
+**Opción 2: Entrada Rápida (Secundario)**
+
+Botón flotante "+" en Dashboard:
+```
+┌─────────────────────────────┐
+│  Registrar movimiento       │
+├─────────────────────────────┤
+│  Tipo: [Ingreso ▼]          │
+│  Monto: [___] Bs            │
+│  Concepto: [____________]   │
+│  Fecha: [Hoy ▼]             │
+│                             │
+│  [Guardar]                  │
+└─────────────────────────────┘
+Opción 3: Foto de Factura (Avanzado - Fase 2)
+Usuario toma foto de factura
+OCR extrae: monto, fecha, concepto
+IA categoriza automáticamente
+Usuario confirma
+4.4.3 Visualizaciones
+Pantalla Principal - Dashboard:
+┌─────────────────────────────────────────┐
+│  [<] Mis Finanzas              [Nov ▼]  │
+├─────────────────────────────────────────┤
+│                                         │
+│  Este mes                               │
+│  ┌───────────────────────────────────┐  │
+│  │  💰 Ganancias                     │  │
+│  │  2,850 Bs                         │  │
+│  │                                   │  │
+│  │  📊 Ingresos    4,200 Bs         │  │
+│  │  📉 Costos      1,350 Bs         │  │
+│  └───────────────────────────────────┘  │
+│                                         │
+│  Tendencia                              │
+│  [Gráfica de barras últimos 6 meses]   │
+│                                         │
+│  Desglose de costos                     │
+│  Ingredientes     60%
+Reintentar
+Para ejecutar código, habilita la ejecución de código y la creación de archivos en Configuración > Capacidades.
+SM
+Continuar
+│  Transporte       20% ███████░░░
+│  Empaques         15% █████░░░░░
+│  Otros             5% ██░░░░░░░░
+│                                         │
+│  ⚠️ Punto de equilibrio: 1,200 Bs/mes   │
+│  ✅ Este mes: 2,850 Bs (138% arriba)    │
+│                                         │
+│  [Ver detalle] [Exportar reporte]       │
+└─────────────────────────────────────────┘
+Pantalla de Detalle - Transacciones:
+┌─────────────────────────────────────────┐
+│  [<] Movimientos de Noviembre           │
+├─────────────────────────────────────────┤
+│  Filtros: [Todo ▼] [Fecha ▼]            │
+├─────────────────────────────────────────┤
+│                                         │
+│  Hoy - 16 Nov                           │
+│  ┌─────────────────────────────────┐    │
+│  │ 💰 Venta tortas                │    │
+│  │ +375 Bs                        │    │
+│  │ 15:30                          │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  ┌─────────────────────────────────┐    │
+│  │ 📉 Ingredientes Mercado        │    │
+│  │ -100 Bs                        │    │
+│  │ 09:00                          │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  Ayer - 15 Nov                          │
+│  ┌─────────────────────────────────┐    │
+│  │ 💰 Venta tortas                │    │
+│  │ +450 Bs                        │    │
+│  │ 18:00                          │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  [Cargar más]                           │
+└─────────────────────────────────────────┘
+Insights Automáticos con IA:
+El sistema genera automáticamente insights:
+┌─────────────────────────────────────────┐
+│  💡 Recomendaciones                     │
+├─────────────────────────────────────────┤
+│  ✅ ¡Vas muy bien!                      │
+│  Este mes ganaste 38% más que el       │
+│  anterior. Sigue así 💪                │
+│                                         │
+│  ⚠️ Tus costos subieron                 │
+│  Los ingredientes costaron 15% más     │
+│  este mes. ¿Compraste en otro lado?    │
+│  [Hablar con Agente de Finanzas]       │
+│                                         │
+│  💰 Oportunidad                         │
+│  Si vendes 5 tortas más por semana,    │
+│  llegarías a 4,000 Bs/mes              │
+│  [Ver cómo lograrlo]                   │
+└─────────────────────────────────────────┘
+4.4.4 Calculadoras Integradas
+Calculadora de Pricing:
+┌─────────────────────────────────────────┐
+│  Calculadora de Precio Justo            │
+├─────────────────────────────────────────┤
+│  ¿Qué vendes?                           │
+│  [Torta de chocolate___]                │
+│                                         │
+│  ¿Cuánto te cuesta hacer UNA?           │
+│  Ingredientes: [35] Bs                  │
+│  Tu tiempo: [2] horas                   │
+│  Valor de tu hora: [20] Bs              │
+│  Otros (gas, luz): [5] Bs               │
+│                                         │
+│  COSTO TOTAL: 80 Bs                     │
+│                                         │
+│  ¿Cuánto quieres ganar por torta?       │
+│  [Ganancia deseada]                     │
+│  ○ 30% (24 Bs)  ○ 50% (40 Bs)          │
+│  ○ 70% (56 Bs)  ● Personalizado         │
+│  [60] Bs                                │
+│                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│  💰 PRECIO SUGERIDO: 140 Bs             │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│                                         │
+│  Comparación con mercado:               │
+│  Tortas similares: 120-160 Bs           │
+│  ✅ Tu precio está competitivo          │
+│                                         │
+│  [Guardar precio] [Hablar con agente]   │
+└─────────────────────────────────────────┘
+Proyector de Ganancias:
+┌─────────────────────────────────────────┐
+│  ¿Cuánto puedo ganar?                   │
+├─────────────────────────────────────────┤
+│  Si vendo [10] tortas por semana        │
+│  a [140] Bs cada una                    │
+│                                         │
+│  Ingresos mensuales:                    │
+│  10 × 4 semanas × 140 Bs = 5,600 Bs     │
+│                                         │
+│  Costos mensuales:                      │
+│  10 × 4 × 80 Bs = 3,200 Bs              │
+│                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│  💰 GANANCIA MENSUAL: 2,400 Bs          │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│                                         │
+│  📊 Escenarios:                         │
+│  Optimista (15/semana): 3,600 Bs        │
+│  Realista (10/semana): 2,400 Bs         │
+│  Conservador (7/semana): 1,680 Bs       │
+│                                         │
+│  [Guardar meta] [Ajustar números]       │
+└─────────────────────────────────────────┘
+4.4.5 Exportación de Reportes
+Usuario puede exportar:
+Formato PDF:
+REPORTE FINANCIERO
+María González - Tortas Doña Mary
+Periodo: Noviembre 2024
+
+RESUMEN
+━━━━━━━━━━━━━━━━━━━━━━
+Ingresos totales:    4,200 Bs
+Costos totales:      1,350 Bs
+Ganancia neta:       2,850 Bs
+Margen de ganancia:  67.8%
+
+DESGLOSE DE INGRESOS
+━━━━━━━━━━━━━━━━━━━━━━
+Venta de tortas:     4,200 Bs (100%)
+
+DESGLOSE DE COSTOS
+━━━━━━━━━━━━━━━━━━━━━━
+Ingredientes:        810 Bs (60%)
+Transporte:          270 Bs (20%)
+Empaques:            203 Bs (15%)
+Otros:               67 Bs (5%)
+
+[Gráficas visuales]
+[Tabla de transacciones]
+Formato Excel/CSV:
+Para contadores
+Para bancos (solicitar crédito)
+Para ONGs (reportar progreso)
+
+4.5 Módulo 5: Marketplace de Proveedores
+4.5.1 Objetivo
+Conectar emprendedores con proveedores mayoristas para reducir costos 30-40% vs. comprar en mercados minoristas.
+4.5.2 Estructura de Datos de Proveedores
+Perfil de Proveedor:
+json
+{
+  "id": "prov_001",
+  "nombre": "Distribuidora Santa Cruz SAC",
+  "categoria": ["Ingredientes", "Panadería"],
+  "productos": [
+    {
+      "nombre": "Harina de trigo (50kg)",
+      "precio_mayorista": 280,
+      "precio_minorista_ref": 420,
+      "ahorro_porcentaje": 33,
+      "minimo_orden": "1 saco",
+      "stock": "disponible"
+    }
+  ],
+  "ubicacion": {
+    "zona": "Mercado Abasto",
+    "direccion": "Av. Santos Dumont #456",
+    "mapa_link": "google.maps/..."
+  },
+  "contacto": {
+    "telefono": "76123456",
+    "whatsapp": "59176123456",
+    "horario": "Lun-Sáb 6am-6pm"
+  },
+  "calificacion": 4.5,
+  "reviews_count": 23,
+  "verificado": true,
+  "delivery": false,
+  "metodos_pago": ["Efectivo", "QR", "Tarjeta"]
+}
+```
+
+### **4.5.3 UI del Marketplace**
+
+**Pantalla Principal:**
+```
+┌─────────────────────────────────────────┐
+│  [<] Proveedores                [🔍]    │
+├─────────────────────────────────────────┤
+│  ¿Qué necesitas?                        │
+│  [Buscar productos o proveedores...]    │
+│                                         │
+│  Categorías                             │
+│  ┌────┐ ┌────┐ ┌────┐ ┌────┐          │
+│  │🍞  │ │🥩  │ │📦  │ │🎨  │          │
+│  │Pan │ │Car │ │Empa│ │Dise│          │
+│  └────┘ └────┘ └────┘ └────┘          │
+│                                         │
+│  Destacados cerca de ti                 │
+│  ┌─────────────────────────────────┐    │
+│  │ Distribuidora Santa Cruz       │    │
+│  │ ⭐ 4.5 • Mercado Abasto         │    │
+│  │ Ingredientes para panadería    │    │
+│  │ 💰 Ahorra hasta 40%            │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  ┌─────────────────────────────────┐    │
+│  │ Empaques Express               │    │
+│  │ ⭐ 4.8 • Zona Norte             │    │
+│  │ Cajas, bolsas, etiquetas       │    │
+│  │ 🚚 Envío gratis >100 Bs        │    │
+│  └─────────────────────────────────┘    │
+└─────────────────────────────────────────┘
+```
+
+**Pantalla de Búsqueda/Filtros:**
+```
+┌─────────────────────────────────────────┐
+│  [<] Buscar: "harina"          [Filtros]│
+├─────────────────────────────────────────┤
+│  15 resultados                          │
+│                                         │
+│  Filtrar por:                           │
+│  ☑ Zona cercana (Plan 3000)            │
+│  ☐ Solo verificados                    │
+│  ☐ Con delivery                        │
+│  Precio: [Min] - [Max]                 │
+│                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│                                         │
+│  ┌─────────────────────────────────┐    │
+│  │ Harina de trigo 50kg           │    │
+│  │ Distribuidora Santa Cruz       │    │
+│  │ 280 Bs (antes: 420 Bs)         │    │
+│  │ 💰 Ahorras 140 Bs (33%)        │    │
+│  │ 📍 15 min en micro              │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  ┌─────────────────────────────────┐    │
+│  │ Harina de trigo 25kg           │    │
+│  │ Almacén Don José               │    │
+│  │ 150 Bs (antes: 220 Bs)         │    │
+│  │ 💰 Ahorras 70 Bs (32%)         │    │
+│  │ 📍 20 min en micro              │    │
+│  └─────────────────────────────────┘    │
+└─────────────────────────────────────────┘
+```
+
+**Pantalla de Detalle del Producto:**
+```
+┌─────────────────────────────────────────┐
+│  [<]                           [❤ Fav]  │
+├─────────────────────────────────────────┤
+│  [Imagen del producto]                  │
+│                                         │
+│  Harina de trigo 50kg                   │
+│  Marca: El Ceibo                        │
+│                                         │
+│  280 Bs                                 │
+│  Antes: 420 Bs (-33%) 💰               │
+│                                         │
+│  Distribuidora Santa Cruz               │
+│  ⭐ 4.5 (23 opiniones)                  │
+│  ✅ Proveedor verificado                │
+│                                         │
+│  📦 Detalles                            │
+│  • Mínimo de orden: 1 saco              │
+│  • Stock: Disponible                    │
+│  • Pago: Efectivo, QR, Tarjeta          │
+│                                         │
+│  📍 Ubicación                           │
+│  Mercado Abasto, Av. Santos Dumont      │
+│  🚌 15 min desde Plan 3000               │
+│  [Ver en mapa]                          │
+│                                         │
+│  ⏰ Horario                              │
+│  Lun-Sáb: 6:00am - 6:00pm               │
+│  Dom: Cerrado                           │
+│                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│                                         │
+│  [💬 Contactar por WhatsApp]            │
+│  [📞 Llamar ahora]                      │
+│  [🗺️ Cómo llegar]                       │
+└─────────────────────────────────────────┘
+```
+
+### **4.5.4 Flujo de Conexión**
+```
+PASO 1: Usuario encuentra producto
+   ↓
+PASO 2: Tap en "Contactar por WhatsApp"
+   ↓
+PASO 3: App genera mensaje pre-escrito:
+   "Hola, vi su harina de trigo 50kg a 280 Bs
+    en EmprendIA. ¿Está disponible?
+    Soy María de Plan 3000"
+   ↓
+PASO 4: Abre WhatsApp con mensaje listo
+   ↓
+PASO 5: Usuario envía y negocia directamente
+   ↓
+PASO 6: App pregunta después de 2 días:
+   "¿Compraste con Distribuidora Santa Cruz?"
+   [Sí] [No] [Todavía no]
+   ↓
+PASO 7: Si responde "Sí":
+   "¡Genial! ¿Cómo fue tu experiencia?"
+   [⭐⭐⭐⭐⭐ Calificar]
+   ↓
+PASO 8: (Opcional) "¿Cuánto ahorraste aproximadamente?"
+   [Input de monto]
+   ↓
+PASO 9: Sistema registra transacción exitosa
+   → Proveedor gana visibilidad
+   → Emprendedor suma en "ahorros totales"
+```
+
+### **4.5.5 Monetización**
+
+**Modelo de Comisiones (Fase 2):**
+
+- Proveedores pagan 3-5% de venta confirmada
+- EmprendIA verifica transacciones vía:
+  - Auto-reporte del emprendedor
+  - Confirmación del proveedor
+  - (Futuro) Integración con POS del proveedor
+
+**Valor para el proveedor:**
+- Acceso a miles de micro-emprendedores
+- Sin costo de marketing
+- Solo pagan por ventas reales
+- Dashboard de analytics
+
+---
+
+## 4.6 Módulo 6: Comunidad y Cohortes
+
+### **4.6.1 Objetivo**
+
+Romper el aislamiento del emprendedor mediante comunidad de pares y eventos presenciales/virtuales.
+
+### **4.6.2 Estructura de Comunidad**
+
+**Niveles de Comunidad:**
+```
+NIVEL 1: Global
+- Todos los usuarios de EmprendIA
+- Feed público de historias de éxito
+- Solo lectura
+
+NIVEL 2: Cohortes (10-15 personas)
+- Grupos pequeños por zona/categoría
+- Mismo nivel de experiencia
+- Chat grupal activo
+- Reunión mensual presencial/virtual
+
+NIVEL 3: Parejas de Accountability
+- Matching 1-a-1
+- Check-ins semanales
+- Apoyo mutuo
+4.6.3 Formación de Cohortes
+Criterios de Matching:
+python
+def asignar_cohorte(usuario):
+    factores = {
+        "zona_geografica": peso(0.4),  # Cercanía física
+        "tipo_negocio": peso(0.2),     # Industria similar
+        "nivel_experiencia": peso(0.2), # Principiante/Avanzado
+        "genero": peso(0.1),            # Opcional: grupos de mujeres
+        "idioma": peso(0.1)             # Español/Quechua/Aymara
+    }
+    
+    # Encuentra cohorte con mejor match score
+    # Máximo 15 personas por cohorte
+    # Mínimo 8 para activar
+```
+
+**Notificación de Asignación:**
+```
+┌─────────────────────────────────────────┐
+│  🎉 ¡Te unimos a una comunidad!         │
+├─────────────────────────────────────────┤
+│  Ahora eres parte del grupo:            │
+│  "Emprendedores Plan 3000 - Nov 2024"   │
+│                                         │
+│  👥 12 miembros                         │
+│  📍 Zona: Plan 3000                     │
+│  💼 Negocios: Gastronomía, Ropa,        │
+│     Artesanía                           │
+│                                         │
+│  Conoce a algunos miembros:             │
+│  • Rosa - Vende salteñas hace 2 años    │
+│  • Pedro - Carpintería, empezando       │
+│  • Ana - Repostería, 6 meses            │
+│                                         │
+│  📅 Primera reunión:                    │
+│  25 Nov, 6:30pm                         │
+│  Centro Comunitario Plan 3000           │
+│                                         │
+│  [Unirme al grupo] [Más info]           │
+└─────────────────────────────────────────┘
+```
+
+### **4.6.4 UI de Comunidad**
+
+**Tab de Comunidad:**
+```
+┌─────────────────────────────────────────┐
+│  🏠 Inicio  💬 Chat  📊 Finanzas  👥    │ ← Tabs
+├─────────────────────────────────────────┤
+│  Tu Cohorte                             │
+│  Emprendedores Plan 3000 - Nov 2024     │
+│                                         │
+│  [💬 Chat grupal] (3 mensajes nuevos)   │
+│                                         │
+│  Próximo evento                         │
+│  ┌─────────────────────────────────┐    │
+│  │ 📅 Reunión Mensual             │    │
+│  │ 25 Nov • 6:30pm                │    │
+│  │ Centro Comunitario             │    │
+│  │ Tema: "Pricing efectivo"       │    │
+│  │ [Ver detalles] [Confirmar]     │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  Miembros activos (12)                  │
+│  [👤 Rosa] [👤 Pedro] [👤 Ana] [+9]     │
+│                                         │
+│  Historias de la comunidad              │
+│  ┌─────────────────────────────────┐    │
+│  │ 🎉 Rosa vendió 100 salteñas     │    │
+│  │    en un día!                  │    │
+│  │    Hace 2 horas                │    │
+│  │    [👏 8] [💬 3]                │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  ┌─────────────────────────────────┐    │
+│  │ 💡 Pedro compartió un tip:     │    │
+│  │    "Compren madera en Abasto,  │    │
+│  │    es 30% más barato"          │    │
+│  │    Hace 5 horas                │    │
+│  │    [❤️ 12] [💬 5]               │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│                                         │
+│  Comunidad Global                       │
+│  Todas las historias de éxito          │
+│  [Ver más] →                            │
+└─────────────────────────────────────────┘
+```
+
+**Chat Grupal:**
+```
+┌─────────────────────────────────────────┐
+│  [<] Plan 3000 - Nov 2024      [👥 12]  │
+├─────────────────────────────────────────┤
+│                                         │
+│  [Rosa]  Chicos, alguien sabe dónde    │
+│          comprar cajas para salteñas?  │
+│          12:34pm                       │
+│                                         │
+│              Yo compro en el Abasto,    │
+│              te paso el contacto 📱     │
+│              12:35pm            [Pedro] │
+│                                         │
+│  [Ana]   Rosa, probaste mi idea de     │
+│          Instagram? Me funcionó! 🎉     │
+│          12:40pm                       │
+│                                         │
+│  ━━━ Hoy ━━━                            │
+│                                         │
+│  [Tú]    Hola grupo! Tengo una         │
+│          pregunta sobre precios...     │
+│          Enviando...                   │
+│                                         │
+│  [Escribe un mensaje...]          [🎤]  │
+└─────────────────────────────────────────┘
+```
+
+**Reglas del Chat:**
+- Moderado por IA para detectar spam/negatividad
+- Alertas si alguien pide dinero (scam)
+- Opción de reportar comportamiento inapropiado
+- Facilitador humano revisa semanalmente
+
+### **4.6.5 Eventos y Reuniones**
+
+**Tipos de Eventos:**
+
+1. **Reuniones Mensuales de Cohorte**
+   - Presencial en zona de los miembros
+   - Duración: 2 horas
+   - Agenda:
+     - Check-in ronda: ¿Cómo va tu negocio?
+     - Tema educativo (30 min)
+     - Networking/compartir soluciones
+     - Compromisos para el mes
+
+2. **Masterclasses Virtuales**
+   - Webinars con expertos
+   - Temas: Marketing, Finanzas, Legal
+   - Grabadas para ver después
+
+3. **Eventos Especiales**
+   - Ferias de emprendedores
+   - Pitch nights
+   - Networking con mentores
+
+**Gestión de Eventos en App:**
+```
+┌─────────────────────────────────────────┐
+│  Reunión Mensual - Noviembre            │
+├─────────────────────────────────────────┤
+│  📅 25 de Noviembre, 2024               │
+│  ⏰ 6:30pm - 8:30pm                     │
+│  📍 Centro Comunitario Plan 3000        │
+│     Av. Principal #123                  │
+│     [Ver mapa]                          │
+│                                         │
+│  🎯 Tema: "Pricing Efectivo"            │
+│  Aprende a calcular precios justos     │
+│  que te dejen ganancia                  │
+│                                         │
+│  👤 Facilitador: Kevin Martínez         │
+│  Experto en finanzas para emprendedores│
+│                                         │
+│  👥 Confirmados: 9/12                   │
+│  ¿Vas a asistir?                       │
+│  [✅ Sí, asistiré] [❌ No puedo]        │
+│                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━      │
+│                                         │
+│  📝 Agenda:                             │
+│  6:30pm - Check-in                      │
+│  7:00pm - Taller de pricing             │
+│  7:45pm - Práctica en grupos            │
+│  8:15pm - Compromisos del mes           │
+│                                         │
+│  💡 Trae:                               │
+│  • Calculadora                          │
+│  • Datos de tus costos (si tienes)      │
+│  • Ganas de aprender 😊                │
+└─────────────────────────────────────────┘
+```
+
+**Sistema de Recordatorios:**
+```
+3 días antes:
+"📅 Recuerda: Reunión de cohorte el lunes 25
+¿Ya confirmaste tu asistencia?"
+
+1 día antes:
+"📅 Mañana es la reunión! 6:30pm en Centro 
+Comunitario. ¿Necesitas la dirección exacta?"
+
+2 horas antes:
+"⏰ En 2 horas inicia la reunión de cohorte.
+Nos vemos allá! 📍"
+
+Post-evento:
+"¿Cómo estuvo la reunión? 
+[⭐⭐⭐⭐⭐ Calificar]"
+```
+
+---
+
+## 4.7 Módulo 7: Generación de Contenido Personalizado
+
+### **4.7.1 Objetivo**
+
+Crear contenido educativo y motivacional personalizado usando Gemini API para que cada emprendedor tenga una experiencia única adaptada a SU negocio específico.
+
+### **4.7.2 Tipos de Contenido Generado**
+
+**1. Podcasts Personalizados**
+
+Input del usuario:
+```
+- Tipo de negocio: Venta de tortas
+- Nivel: Principiante (3 meses)
+- Principal reto: No sé cómo conseguir más clientes
+- Tiempo disponible: 15 minutos
+```
+
+Sistema genera:
+```
+Título: "Cómo María puede conseguir 20 clientes 
+        nuevos este mes para su negocio de tortas"
+
+Duración: 12 minutos
+
+Contenido:
+- Historia ficticia de emprendedora similar
+- Estrategias específicas para vender tortas en Plan 3000
+- Ejemplos con números reales de costos/ganancias
+- Llamado a acción: 3 tareas para esta semana
+
+Formato: Audio MP3 narrado por IA (voz natural)
+```
+
+**UI de Podcasts:**
+```
+┌─────────────────────────────────────────┐
+│  [<] Tu Aprendizaje Personalizado       │
+├─────────────────────────────────────────┤
+│  Generados para ti                      │
+│                                         │
+│  ┌─────────────────────────────────┐    │
+│  │ 🎧 Nuevo                       │    │
+│  │ Cómo conseguir 20 clientes      │    │
+│  │ más este mes                   │    │
+│  │                                │    │
+│  │ ▶️ 12 min • Hoy                 │    │
+│  │ [Escuchar ahora]               │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  ┌─────────────────────────────────┐    │
+│  │ 🎧                             │    │
+│  │ Tu historia de éxito:           │    │
+│  │ De 0 a 5,000 Bs/mes            │    │
+│  │                                │    │
+│  │ ━━━━━━━━⚪━━━━━ 8:30/15:00     │    │
+│  │ [⏸️ Pausar]                     │    │
+│  └─────────────────────────────────┘    │
+│                                         │
+│  Anteriores                             │
+│  • Pricing para tortas (✓ Escuchado)    │
+│  • Marketing con $0 (✓ Escuchado)       │
+│  • Tu plan de 30 días                   │
+└─────────────────────────────────────────┘
+2. Guías Visuales Personalizadas
+Generación automática de infografías:
+
+Usuario dice al agente:
+"No entiendo cómo calcular mi ganancia"
+
+Sistema genera:
+┌─────────────────────────────────────────┐
+│  TU GANANCIA EN 3 PASOS SIMPLES         │
+│                                         │
+│  Ejemplo con TU negocio de tortas:      │
+│                                         │
+│  1️⃣ INGRESOS                           │
+Reintentar
+Para ejecutar código, habilita la ejecución de código y la creación de archivos en Configuración > Capacidades.
+SM
+Continuar
+│ Vendiste: 20 tortas × 140 Bs │ │ = 2,800 Bs 💰 │ │ │ │ 2️⃣ COSTOS │ │ Ingredientes: 20 × 80 Bs = 1,600 Bs │ │ Empaques: 20 × 5 Bs = 100 Bs │ │ Transporte: 50 Bs │ │ Total costos = 1,750 Bs 📉 │ │ │ │ 3️⃣ GANANCIA │ │ 2,800 Bs - 1,750 Bs = 1,050 Bs ✅ │ │ │ │ Eso es 52.5 Bs de ganancia por torta! │ │ │ │ [💾 Guardar] [📤 Compartir] [🔊 Audio] │ └─────────────────────────────────────────┘
+
+**3. Planes de Acción Semanales**
+
+Cada lunes, el sistema genera:
+┌─────────────────────────────────────────┐ │ 📅 TU PLAN ESTA SEMANA │ │ 16-22 Noviembre │ ├─────────────────────────────────────────┤ │ Basado en tu meta: Llegar a 15 ventas │ │ semanales (hoy tienes promedio de 10) │ │ │ │ LUNES 18 │ │ ☐ Toma 10 fotos buenas de tus tortas │ │ (usa luz natural del día) │ │ ☐ Registra tus costos de hoy │ │ │ │ MARTES 19 │ │ ☐ Publica en WhatsApp Status │ │ (usa la foto que tomaste ayer) │ │ ☐ Ofrece a 5 personas que no han │ │ comprado antes │ │ │ │ MIÉRCOLES 20 │ │ ☐ Revisa cuánto has vendido │ │ ☐ Ajusta producción si es necesario │ │ ☐ Compra insumos para fin de semana │ │ │ │ JUEVES 21 │ │ ☐ Crea oferta especial 2×1 │ │ ☐ Comparte en grupos de WhatsApp │ │ │ │ VIERNES 22 │ │ ☐ Revisa meta semanal │ │ ☐ Celebra si llegaste! 🎉 │ │ ☐ Planea la próxima semana │ │ │ │ [Marcar completadas] [Ajustar plan] │ └─────────────────────────────────────────┘
+
+**4. Historias de Emprendedores Similares**
+Sistema identifica:
+Usuario es mujer, 28 años, vende comida, 6 meses
+Busca en DB historias con perfil similar
+Genera narrativa: ┌─────────────────────────────────────────┐ │ 📖 HISTORIA INSPIRADORA │ ├─────────────────────────────────────────┤ │ Conoce a Rosa (nombre cambiado) │ │ │ │ [Foto ilustrativa] │ │ │ │ Rosa vendía salteñas desde su casa │ │ igual que tú. Al principio solo │ │ hacía 3,000 Bs al mes. │ │ │ │ Su mayor reto era conseguir clientes │ │ nuevos. ¿Te suena familiar? │ │ │ │ Esto es lo que hizo: │ │ │ │ ✅ Mes 1: Mejoró sus fotos │ │ Resultado: +20% ventas │ │ │ │ ✅ Mes 2: Creó grupo de clientes VIP │ │ Resultado: 15 pedidos recurrentes │ │ │ │ ✅ Mes 3: Ofreció delivery gratis │ │ en su zona │ │ Resultado: 30 clientes nuevos │ │ │ │ Hoy Rosa gana 7,500 Bs/mes 🎉 │ │ │ │ 💡 ¿Cuál de estas estrategias │ │ quieres probar primero? │ │ │ │ [Hablar con agente] [Ver más historias]│ └─────────────────────────────────────────┘
+
+### **4.7.3 Proceso de Generación con Gemini API**
+
+**Flujo técnico:**
+RECOLECCIÓN DE CONTEXTO ↓ Sistema obtiene:
+Perfil completo del usuario
+Historial de conversaciones (últimas 10)
+Datos financieros (si tiene)
+Nivel de progreso en módulos
+Principales retos mencionados
+CONSTRUCCIÓN DE PROMPT ↓ Template personalizado: "Genera un podcast educativo de 12 minutos para:
+Emprendedora: María, 28 años
+Negocio: Tortas caseras, 3 meses
+Reto principal: Marketing con presupuesto $0
+Ubicación: Plan 3000, Santa Cruz
+Nivel educativo: Secundaria completa
+El podcast debe:
+Usar lenguaje simple y cercano
+Incluir ejemplos con números en Bs
+Dar 3 acciones concretas para esta semana
+Ser motivador pero realista
+Duración aproximada: 12 minutos narrado"
+LLAMADA A GEMINI API ↓ POST /v1/models/gemini-pro:generateContent { "contents": [{ "parts": [{ "text": prompt }] }], "generationConfig": { "temperature": 0.7, "maxOutputTokens": 2048 } }
+POST-PROCESAMIENTO ↓
+Valida longitud y calidad
+Sanitiza contenido inapropiado
+Formatea para TTS si es audio
+CONVERSIÓN A AUDIO (si aplica) ↓ Opciones:
+Google Text-to-Speech API
+ElevenLabs (mejor calidad)
+Alternativa local: Coqui TTS
+Configuración:
+Voz femenina latinoamericana
+Velocidad: 0.9x (más comprensible)
+Formato: MP3, 128kbps
+ALMACENAMIENTO ↓
+Guarda en Cloudinary/S3
+Asocia con user_id
+Marca como "generado_hoy"
+Expira después de 30 días (ahorra storage)
+NOTIFICACIÓN AL USUARIO ↓ Push notification: "🎧 Tu contenido personalizado está listo"
+
+### **4.7.4 Configuración de Generación**
+
+**Panel de Preferencias del Usuario:**
+┌─────────────────────────────────────────┐ │ Mis Preferencias de Contenido │ ├─────────────────────────────────────────┤ │ ¿Cómo prefieres aprender? │ │ ☑ Audio (podcasts) │ │ ☑ Imágenes (infografías) │ │ ☐ Video (próximamente) │ │ ☐ Texto (artículos) │ │ │ │ ¿Cuándo tienes tiempo? │ │ ○ Mañana (6-9am) │ │ ● Tarde (2-5pm) │ │ ○ Noche (7-10pm) │ │ │ │ ¿Cuánto tiempo tienes? │ │ ○ 5-10 minutos │ │ ● 10-15 minutos │ │ ○ 15-30 minutos │ │ │ │ Frecuencia: │ │ ○ Diario │ │ ● 2-3 veces por semana │ │ ○ Semanal │ │ │ │ [Guardar preferencias] │ └─────────────────────────────────────────┘
+
+**Lógica de Cuándo Generar:**
+```python
+def debe_generar_contenido(user):
+    # Condiciones para generar nuevo contenido
+    
+    # 1. Usuario activo (interactuó últimos 3 días)
+    if user.last_activity < 3.days.ago:
+        return False
+    
+    # 2. Tiene suficiente contexto (>10 mensajes)
+    if user.message_count < 10:
+        return False
+    
+    # 3. No tiene contenido pendiente sin consumir
+    if user.has_pending_content():
+        return False
+    
+    # 4. Es hora preferida del usuario
+    now = current_time()
+    if not user.preferred_time_range.includes(now):
+        return False
+    
+    # 5. Frecuencia según preferencia
+    days_since_last = (now - user.last_content_generated).days
+    if days_since_last < user.content_frequency:
+        return False
+    
+    return True
+```
+
+---
+
+## 4.8 Módulo 8: Conexión con Microfinancieras
+
+### **4.8.1 Objetivo**
+
+Facilitar acceso a capital semilla/microcréditos mostrando opciones disponibles y preparando al emprendedor para aplicar.
+
+### **4.8.2 Flujo de Usuario**
+PASO 1: Identificación de Necesidad ↓ Agente de Finanzas pregunta: "¿Necesitas capital para crecer tu negocio?"
+O usuario pregunta directamente: "¿Dónde puedo conseguir un préstamo?"
+PASO 2: Evaluación de Preparación ↓ Sistema verifica:
+¿Tiene plan de negocio básico? (auto-generado)
+¿Lleva registros financieros? (al menos 1 mes)
+¿Sabe para qué usará el dinero?
+Si NO → Ayuda a prepararse primero Si SÍ → Muestra opciones
+PASO 3: Presentación de Opciones ↓ [Ver UI abajo]
+PASO 4: Preparación de Documentos ↓ Sistema genera automáticamente:
+Plan de negocio simple (1 página)
+Reporte financiero (últimos 3 meses)
+Proyección de uso del capital
+Carta de presentación
+PASO 5: Conexión Directa ↓
+Contacto directo con microfinanciera
+Referencia desde EmprendIA (mejora confianza)
+Seguimiento post-aplicación
+PASO 6: Monitoreo ↓ Si obtiene crédito:
+Ayuda a registrar pagos
+Alerta si se atrasa
+Consejo financiero continuo
+
+### **4.8.3 UI de Financiamiento**
+
+**Pantalla Principal:**
+┌─────────────────────────────────────────┐ │ [<] Financiamiento │ ├─────────────────────────────────────────┤ │ ¿Necesitas capital para crecer? 💰 │ │ │ │ Opciones disponibles para ti: │ │ │ │ ┌─────────────────────────────────┐ │ │ │ ProMujer │ │ │ │ ⭐ Recomendado para ti │ │ │ │ │ │ │ │ Préstamo: 1,000 - 10,000 Bs │ │ │ │ Interés: 18% anual │ │ │ │ Plazo: 6-24 meses │ │ │ │ Requisito: Grupo de 3 mujeres │ │ │ │ │ │ │ │ ✅ Aprobación rápida (7 días) │ │ │ │ ✅ Sin garantía hipotecaria │ │ │ │ │ │ │ │ [Ver más] [Aplicar] │ │ │ └─────────────────────────────────┘ │ │ │ │ ┌─────────────────────────────────┐ │ │ │ Banco de Desarrollo Productivo │ │ │ │ │ │ │ │ Préstamo: 5,000 - 50,000 Bs │ │ │ │ Interés: 6% anual │ │ │ │ Plazo: 12-36 meses │ │ │ │ Requisito: Plan de negocio │ │ │ │ │ │ │ │ ✅ Tasa más baja │ │ │ │ ⚠️ Más requisitos documentales │ │ │ │ │ │ │ │ [Ver más] [Aplicar] │ │ │ └─────────────────────────────────┘ │ │ │ │ ¿No estás segura si necesitas │ │ financiamiento? │ │ [Hablar con Agente de Finanzas] │ └─────────────────────────────────────────┘
+
+**Pantalla de Detalle:**
+┌─────────────────────────────────────────┐ │ [<] ProMujer │ ├─────────────────────────────────────────┤ │ [Logo ProMujer] │ │ │ │ Microcréditos para mujeres │ │ emprendedoras │ │ │ │ 💰 Montos │ │ Primer crédito: 1,000 - 5,000 Bs │ │ Siguientes: hasta 10,000 Bs │ │ │ │ 📊 Condiciones │ │ Interés: 18% anual │ │ Plazo: 6, 12, 18, 24 meses │ │ Cuota ejemplo (5,000 Bs a 12 meses): │ │ 465 Bs/mes │ │ │ │ ✅ Requisitos │ │ • Ser mujer mayor de 18 años │ │ • Formar grupo de 3 personas │ │ • Una del grupo debe tener alodial │ │ • Vivir en Santa Cruz │ │ │ │ 📍 Sucursales cercanas │ │ • Plan 3000: Av. Principal #456 │ │ • Villa 1ro: Calle Los Pinos #123 │ │ │ │ 📞 Contacto │ │ WhatsApp: 7712-3456 │ │ Horario: Lun-Vie 8am-6pm │ │ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ │ │ │ 📄 ¿Estás lista para aplicar? │ │ [Preparar mis documentos] │ │ [Contactar ProMujer] │ │ [Necesito más info] │ └─────────────────────────────────────────┘
+
+**Generación Automática de Documentos:**
+┌─────────────────────────────────────────┐ │ Preparación de Documentos │ ├─────────────────────────────────────────┤ │ Para aplicar a ProMujer necesitas: │ │ │ │ ✅ Plan de Negocio │ │ Auto-generado con tus datos │ │ [✓ Listo para descargar] │ │ │ │ ✅ Reporte Financiero │ │ Últimos 3 meses de ventas y costos │ │ [✓ Listo para descargar] │ │ │ │ ✅ Carta de Presentación │ │ Explicando tu negocio y por qué │ │ necesitas el préstamo │ │ [✓ Listo para descargar] │ │ │ │ 📋 También lleva: │ │ ☐ CI (copia) │ │ ☐ Factura de luz (domicilio) │ │ ☐ Datos de tu grupo (2 personas más) │ │ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ │ │ │ [📥 Descargar todo en PDF] │ │ [📧 Enviar a mi email] │ │ [💬 Contactar a ProMujer ahora] │ └─────────────────────────────────────────┘
+
+### **4.8.4 Plantilla Auto-Generada: Plan de Negocio**
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ PLAN DE NEGOCIO SIMPLE Generado por EmprendIA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DATOS DEL EMPRENDIMIENTO Nombre: Tortas Doña Mary Propietaria: María González López CI: [usuario completa] Dirección: Plan 3000, [calle específica] Teléfono: [número del usuario] Tiempo en operación: 3 meses
+DESCRIPCIÓN DEL NEGOCIO Elaboración y venta de tortas caseras de diferentes sabores (chocolate, vainilla, zanahoria). Producción desde casa, ventas por pedido principalmente a vecinos y conocidos.
+PRODUCTOS Y PRECIOS
+Torta chica (8 porciones): 120 Bs
+Torta mediana (12 porciones): 160 Bs
+Torta grande (16 porciones): 200 Bs
+VENTAS ACTUALES (Promedio últimos 3 meses)
+Unidades vendidas/mes: 18 tortas
+Ingreso mensual promedio: 2,850 Bs
+Costo mensual promedio: 1,350 Bs
+Ganancia mensual: 1,500 Bs
+USO DEL PRÉSTAMO (5,000 Bs solicitados)
+Compra de batidora industrial: 2,000 Bs (permite hacer 3 tortas simultáneas vs. 1 actual)
+Moldes profesionales (6 unidades): 800 Bs (reducir tiempo entre pedidos)
+Ingredientes por mayor: 1,500 Bs (ahorro 25% vs. comprar retail)
+Marketing local (volantes, tarjetas): 500 Bs
+Reserva emergencias: 200 Bs
+PROYECCIÓN CON EL PRÉSTAMO Con nueva batidora podré hacer 30 tortas/mes (vs. 18 actual)
+Ingresos proyectados: 4,800 Bs/mes Costos (incluyen cuota préstamo): 2,300 Bs/mes Ganancia neta proyectada: 2,500 Bs/mes
+Incremento de ganancia: +1,000 Bs/mes (67% más)
+CAPACIDAD DE PAGO Cuota mensual del préstamo: 465 Bs Ganancia actual: 1,500 Bs/mes Porcentaje comprometido: 31% (sostenible)
+GARANTÍA/RESPALDO Formo grupo con:
+[Nombre persona 2] - Venta de ropa
+[Nombre persona 3] - Peluquería Una tiene alodial en Plan 3000
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Firma: _________________ Fecha: __________
+
+---
+
+## 4.9 Módulo 9: Conexión con Creadores de Contenido
+
+### **4.9.1 Objetivo**
+
+Ayudar a emprendedores con marketing conectándolos con creadores de contenido (fotógrafos, diseñadores, community managers) a precios accesibles o intercambio.
+
+### **4.9.2 UI del Marketplace de Creadores**
+┌─────────────────────────────────────────┐ │ [<] Creadores de Contenido [🔍] │ ├─────────────────────────────────────────┤ │ ¿Qué necesitas? │ │ │ │ ┌────┐ ┌────┐ ┌────┐ ┌────┐ │ │ │📸 │ │🎨 │ │📱 │ │🎬 │ │ │ │Foto│ │Dise│ │Rede│ │Vide│ │ │ └────┘ └────┘ └────┘ └────┘ │ │ │ │ Destacados en Plan 3000 │ │ │ │ ┌─────────────────────────────────┐ │ │ │ 📸 Ana López │ │ │ │ Fotógrafa de productos │ │ │ │ ⭐ 4.9 (47 trabajos) │ │ │ │ │ │ │ │ Desde 50 Bs/sesión │ │ │ │ Incluye: 10 fotos editadas │ │ │ │ │ │ │ │ ✅ Disponible fines de semana │ │ │ │ 📍 Se traslada a tu zona │ │ │ │ │ │ │ │ [Ver portafolio] [Contactar] │ │ │ └─────────────────────────────────┘ │ │ │ │ ┌─────────────────────────────────┐ │ │ │ 🎨 Carlos Mendoza │ │ │ │ Diseñador gráfico │ │ │ │ ⭐ 4.7 (32 trabajos) │ │ │ │ │ │ │ │ Desde 80 Bs │ │ │ │ Logo, flyers, posts redes │ │ │ │ │ │ │ │ ✅ Entrega en 48 horas │ │ │ │ 💬 Comunicación por WhatsApp │ │ │ │ │ │ │ │ [Ver trabajos] [Contactar] │ │ │ └─────────────────────────────────┘ │ │ │ │ 💡 Tip: Muchos aceptan intercambio │ │ (tu producto por su servicio) │ └─────────────────────────────────────────┘
+
+**Perfil de Creador:**
+┌─────────────────────────────────────────┐ │ [<] Ana López [❤️ Fav] │ ├─────────────────────────────────────────┤ │ [Foto de perfil] │ │ │ │ Fotógrafa de productos │ │ 📍 Plan 3000, Santa Cruz │ │ ⭐ 4.9 (47 trabajos completados) │ │ │ │ 📸 Especialidades │ │ • Fotografía de comida │ │ • Productos artesanales │ │ • Ropa y accesorios │ │ │ │ 💰 Precios │ │ Sesión básica: 50 Bs │ │ - 30 min sesión │ │ - 10 fotos editadas │ │ - Entrega en 24 horas │ │ │ │ Sesión completa: 120 Bs │ │ - 1 hora sesión │ │ - 25 fotos editadas │ │ - Fondos y props incluidos │ │ - Entrega en 48 horas │ │ │ │ 🖼️ Portafolio │ │ [Galería de trabajos anteriores] │ │ │ │ 💬 Reseñas recientes │ │ ⭐⭐⭐⭐⭐ "Excelente trabajo, │ │ mis tortas se ven hermosas!" - Rosa │ │ │ │ ⭐⭐⭐⭐⭐ "Muy profesional y │ │ puntual" - Pedro │ │ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ │ │ │ [💬 Contactar por WhatsApp] │ │ [📅 Agendar sesión] │ │ [🔄 Proponer intercambio] │ └─────────────────────────────────────────┘
+
+### **4.9.3 Sistema de Intercambio (Barter)**
+┌─────────────────────────────────────────┐ │ Proponer Intercambio │ ├─────────────────────────────────────────┤ │ A: Ana López (Fotógrafa) │ │ De: María González (Tortas) │ │ │ │ TÚ OFRECES: │ │ [2] tortas medianas │ │ Valor aproximado: 320 Bs │ │ │ │ TÚ NECESITAS: │ │ Sesión completa de fotos │ │ (25 fotos de tus productos) │ │ Valor: 120 Bs │ │ │ │ 📊 Balance: Tú das +200 Bs de valor │ │ ¿Está bien para ti? │ │ ○ Sí, enviar propuesta │ │ ○ Ajustar cantidades │ │ │ │ Mensaje para Ana: │ │ ┌─────────────────────────────────┐ │ │ │ Hola Ana! Vi tu trabajo y me │ │ │ │ encantó. ¿Te interesaría hacer │ │ │ │ un intercambio? Yo te doy 2 │ │ │ │ tortas y tú me haces fotos de │ │ │ │ mis productos. ¿Qué dices? 😊 │ │ │ └─────────────────────────────────┘ │ │ │ │ [Enviar propuesta] │ └─────────────────────────────────────────┘
+
+---
+
+## 4.10 Módulo 10: Gamificación y Retención
+
+### **4.10.1 Sistema de Niveles**
+NIVEL 1: Principiante (0-100 pts) 🌱 Acabas de empezar
+NIVEL 2: Aprendiz (101-300 pts) 🌿 Estás avanzando
+NIVEL 3: Emprendedor (301-700 pts) 🌳 Ya tienes experiencia
+NIVEL 4: Experto (701-1500 pts) ⭐ Eres un ejemplo
+NIVEL 5: Mentor (1501+ pts) 👑 Puedes ayudar a otros
+
+**Cómo Ganar Puntos:**
+ACCIONES DIARIAS ✅ Abrir la app: +5 pts ✅ Registrar venta/costo: +10 pts ✅ Chatear con agente: +8 pts
+ACCIONES SEMANALES ✅ Completar tarea semanal: +25 pts ✅ Asistir a reunión de cohorte: +50 pts ✅ Ayudar a otro emprendedor: +30 pts
+HITOS IMPORTANTES ✅ Primera venta registrada: +100 pts ✅ Completar perfil 100%: +50 pts ✅ Conectar con proveedor: +75 pts ✅ Aplicar a microcrédito: +150 pts ✅ Invitar a un amigo: +40 pts
+LOGROS ESPECIALES 🏆 7 días seguidos activo: +200 pts 🏆 Llegar a meta mensual: +300 pts 🏆 Crear grupo de 3 para ProMujer: +250 pts
+
+### **4.10.2 UI de Gamificación**
+┌─────────────────────────────────────────┐ │ Tu Progreso 🌳 │ ├─────────────────────────────────────────┤ │ Nivel 3: Emprendedor │ │ ━━━━━━━━━━━━━━━░░░░ 485/700 pts │ │ Faltan 215 pts para Nivel 4 │ │ │ │ 🔥 Racha actual: 12 días │ │ ¡Récord personal! │ │ │ │ Logros recientes │ │ ┌─────────────────────────────────
+Reintentar
+Para ejecutar código, habilita la ejecución de código y la creación de archivos en Configuración > Capacidades.
+SM
+Continuar
+│ │ 🏆 7 días seguidos +200pts│ │ │ │ Desbloqueado hace 2 horas │ │ │ └─────────────────────────────────┘ │ │ │ │ Próximos desafíos │ │ ┌─────────────────────────────────┐ │ │ │ 📊 Registra ventas 30 días │ │ │ │ ━━━━━━━━━━░░░░░░░░░░ 12/30 │ │ │ │ Recompensa: +500 pts │ │ │ └─────────────────────────────────┘ │ │ │ │ ┌─────────────────────────────────┐ │ │ │ 🤝 Ayuda a 5 emprendedores │ │ │ │ ━━━━░░░░░░░░░░░░░░░░ 2/5 │ │ │ │ Recompensa: Badge "Mentor" │ │ │ └─────────────────────────────────┘ │ │ │ │ Beneficios desbloqueados │ │ ✅ Acceso a mentores premium │ │ ✅ Descuento 10% con proveedores │ │ ✅ Prioridad en eventos │ │ 🔒 Certificado digital (Nivel 4) │ │ │ │ [Ver todos los logros] │ └─────────────────────────────────────────┘
+
+### **4.10.3 Recompensas Tangibles**
+
+**Por Niveles:**
+NIVEL 2 (Aprendiz) ✅ Acceso a webinars grabados ✅ Plantillas de posts para redes sociales
+NIVEL 3 (Emprendedor) ✅ Todo lo anterior + ✅ 10% descuento con proveedores partner ✅ Sesión 1-on-1 con mentor (30 min)
+NIVEL 4 (Experto) ✅ Todo lo anterior + ✅ 20% descuento con proveedores ✅ Certificado digital de EmprendIA ✅ Apareces en "Historias de éxito" ✅ Prioridad en eventos especiales
+NIVEL 5 (Mentor) ✅ Todo lo anterior + ✅ Recibes 50 Bs por cada emprendedor que ayudes ✅ Acceso a marketplace de creadores gratis ✅ Tu historia en podcast generado ✅ Posibilidad de ser mentor oficial
+
+### **4.10.4 Notificaciones de Motivación**
+DIARIAS (si no abre app) 9:00 AM: "☀️ Buenos días María! ¿Ya registraste tus ventas de ayer?"
+6:00 PM: "📊 Estás a solo 15 pts de tu nuevo nivel! Registra tus ventas de hoy"
+SEMANALES Lunes 8:00 AM: "💪 Nueva semana, nuevas metas! ¿Listo para crecer?"
+Viernes 5:00 PM: "🎉 Ya casi termina la semana! Registraste X ventas. ¡Bien hecho!"
+BASADAS EN LOGROS "🏆 ¡Nuevo logro desbloqueado! '7 días seguidos' +200 pts Sigue así, vas increíble! 🔥"
+"⭐ ¡Subiste de nivel! Ahora eres EMPRENDEDOR (Nivel 3) Desbloqueaste: Descuentos con proveedores"
+COMPARACIÓN SOCIAL (Opcional, positiva) "💡 El 60% de emprendedores en tu zona ya registraron ventas hoy. ¡Tú también puedes!"
+"🌟 Estás en el top 20% más activo de tu cohorte. ¡Sigue así!"
+
+---
+
+## 4.11 Módulo 11: Panel de Administración (Para ONGs)
+
+### **4.11.1 Objetivo**
+
+Dar visibilidad en tiempo real a ONGs/financiadoras sobre el progreso de sus beneficiarios, justificando su inversión.
+
+### **4.11.2 Dashboard Principal (Web)**
+┌─────────────────────────────────────────────────────────┐ │ EmprendIA Admin - Save the Children │ │ [Logo ONG] [👤 Logout] │ ├─────────────────────────────────────────────────────────┤ │ │ │ RESUMEN GENERAL Nov 2024 │ │ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ │ │ │ Beneficiarios│ │ Activos │ │ Retención │ │ │ │ 250 │ │ 195 (78%) │ │ 82% │ │ │ │ │ │ │ │ ▲ +15% vs │ │ │ │ │ │ │ │ programa │ │ │ │ │ │ │ │ anterior │ │ │ └──────────────┘ └──────────────┘ └──────────────┘ │ │ │ │ ALERTAS URGENTES │ │ ┌─────────────────────────────────────────────────┐ │ │ │ 🔴 12 usuarios en riesgo alto de abandono │ │ │ │ [Ver lista] [Asignar intervención] │ │ │ └─────────────────────────────────────────────────┘ │ │ │ │ MÉTRICAS CLAVE │ │ ┌─────────────────────────────────────────────────┐ │ │ │ Promedio de interacciones/usuario: 8.5/semana │ │ │ │ Ingreso promedio generado: 2,850 Bs/mes │ │ │ │ Usuarios que accedieron a crédito: 23 (9%) │ │ │ │ Satisfacción NPS: 8.7/10 │ │ │ └─────────────────────────────────────────────────┘ │ │ │ │ GRÁFICA DE RETENCIÓN │ │ [Gráfica mostrando retención vs. tiempo] │ │ Mes 1: 95% → Mes 2: 88% → Mes 3: 82% → Mes 4: 80% │ │ │ │ IMPACTO ECONÓMICO │ │ Total de ingresos generados por beneficiarios: │ │ 712,500 Bs en últimos 3 meses │ │ │ │ [Exportar reporte] [Configurar alertas] │ └─────────────────────────────────────────────────────────┘
+
+### **4.11.3 Vista de Beneficiarios**
+┌─────────────────────────────────────────────────────────┐ │ Beneficiarios (250) [🔍 Buscar] [Filtros]│ ├─────────────────────────────────────────────────────────┤ │ Ordenar por: [Riesgo ▼] Ver: [Todos ▼] │ │ │ │ 🔴 RIESGO ALTO (12) │ │ ┌─────────────────────────────────────────────────┐ │ │ │ María González | Tortas | Plan 3000 │ │ │ │ Risk Score: 85 | Última actividad: 7 días │ │ │ │ Problema: No responde mensajes, sentimiento neg │ │ │ │ [Ver perfil] [Asignar mentor] [Llamar] │ │ │ └─────────────────────────────────────────────────┘ │ │ │ │ ┌─────────────────────────────────────────────────┐ │ │ │ Ana Pérez | Ropa | Villa 1ro │ │ │ │ Risk Score: 72 | Última actividad: 5 días │ │ │ │ Problema: No registra ventas hace 2 semanas │ │ │ │ [Ver perfil] [Asignar mentor] [Llamar] │ │ │ └─────────────────────────────────────────────────┘ │ │ │ │ 🟡 RIESGO MEDIO (34) │ │ 🟢 ACTIVOS (195) │ │ ⚪ GRADUADOS (9) - Completaron programa │ │ │ │ [Cargar más] [Exportar lista] │ └─────────────────────────────────────────────────────────┘
+
+### **4.11.4 Perfil Individual de Beneficiario**
+┌─────────────────────────────────────────────────────────┐ │ [<] María González López │ ├─────────────────────────────────────────────────────────┤ │ DATOS BÁSICOS │ │ CI: 1234567 SC │ │ Edad: 28 años │ │ Zona: Plan 3000 │ │ Emprendimiento: Tortas caseras │ │ Tiempo en programa: 3 meses │ │ Cohorte: Plan 3000 - Nov 2024 │ │ │ │ ESTADO ACTUAL: 🔴 RIESGO ALTO (Score: 85) │ │ Última actividad: Hace 7 días │ │ │ │ SEÑALES DE ALERTA │ │ ❌ No abre app desde 16-Nov │ │ ❌ 3 mensajes del agente sin respuesta │ │ ❌ Último mensaje con tono negativo: │ │ "Ya no sé qué hacer, es muy difícil" │ │ ❌ No registró ventas hace 14 días │ │ │ │ INTERVENCIONES REALIZADAS │ │ 14-Nov: Mensaje automático enviado ✓ │ │ 15-Nov: Notificación push enviada ✓ │ │ 16-Nov: Alerta a coordinador ✓ │ │ Pendiente: Contacto humano │ │ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ │ │ │ HISTORIAL DE PROGRESO │ │ [Gráfica de actividad últimos 3 meses] │ │ │ │ Semana 1-4: Muy activa (promedio 12 interacciones/sem) │ │ Semana 5-8: Moderada (promedio 7 interacciones/sem) │ │ Semana 9-12: Declinando (promedio 2 interacciones/sem) │ │ Semana 13: Inactiva │ │ │ │ FINANZAS │ │ Ingreso promedio mensual: 2,850 Bs │ │ Mejor mes: Octubre (3,200 Bs) │ │ Tendencia: ▼ Decreciendo │ │ │ │ LOGROS │ │ ✅ Completó módulo de pricing │ │ ✅ Conectó con proveedor mayorista │ │ ⚠️ No ha asistido a últimas 2 reuniones de cohorte │ │ │ │ CONVERSACIONES RECIENTES │ │ [Ver transcripción completa] │ │ Últimos temas discutidos: │ │ - Dificultad para conseguir clientes │ │ - Competencia bajó precios │ │ - Problemas personales (familia) │ │ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │ │ │ │ ACCIONES DISPONIBLES │ │ [📞 Llamar ahora] [📧 Enviar email] │ │ [👤 Asignar mentor específico] [📝 Agregar nota] │ │ [❌ Marcar como "Desistió"] [✓ Marcar como "Resuelta"] │ └─────────────────────────────────────────────────────────┘
+
+### **4.11.5 Reportes para Donantes**
+REPORTE TRIMESTRAL Q4 2024 Save the Children - Programa EmprendIA ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+INVERSIÓN Beneficiarios: 250 Costo por beneficiario: 400 Bs/mes Inversión total trimestre: 300,000 Bs
+RESULTADOS CLAVE ✅ Tasa de retención: 82% (vs. 22% programas tradicionales) ✅ Ingreso promedio generado: 2,850 Bs/mes por beneficiario ✅ Impacto económico total: 712,500 Bs generados en 3 meses ✅ ROI social: 2.4x (por cada Bs invertido, se generaron 2.4 Bs)
+DISTRIBUCIÓN DEMOGRÁFICA
+Mujeres: 65% (162 beneficiarias)
+Edad 18-25: 35%
+Edad 26-35: 48%
+Edad 36+: 17%
+TIPOS DE EMPRENDIMIENTO
+Gastronomía: 45%
+Ropa/Textil: 25%
+Artesanía: 15%
+Servicios: 10%
+Otros: 5%
+LOGROS DESTACADOS
+23 beneficiarios accedieron a microcrédito (9%)
+67 conectaron con proveedores mayoristas (27%)
+45 asistieron a eventos presenciales (18%)
+Promedio NPS: 8.7/10
+HISTORIAS DE IMPACTO [3-4 casos de estudio con fotos y testimonios]
+PRÓXIMOS PASOS
+Meta Q1 2025: Expandir a 400 beneficiarios
+Implementar módulo de formalización
+Lanzar programa de mentores certificados
+[Gráficas, tablas, fotografías]
+
+---
+
+## 4.12 Módulo 12: Accesibilidad
+
+### **4.12.1 Consideraciones Críticas de UX**
+
+Recordar que el target tiene:
+- ⚠️ Baja alfabetización digital
+- ⚠️ Smartphones de gama baja (2GB RAM)
+- ⚠️ Datos móviles limitados
+- ⚠️ Algunos con problemas de vista
+- ⚠️ Edad variada (18-60 años)
+
+### **4.12.2 Features de Accesibilidad**
+
+**1. Entrada por Voz Omnipresente**
+TODO input de texto debe tener botón de micrófono:
+┌─────────────────────────────┐ │ [Escribe un mensaje...] [🎤]│ └─────────────────────────────┘
+Al presionar 🎤: ┌─────────────────────────────┐ │ 🎤 Grabando... │ │ 🔴 00:05 │ │ [Detener] [Cancelar] │ └─────────────────────────────┘
+Después de grabar: ┌─────────────────────────────┐ │ Transcribiendo... │ │ ━━━━━━━━░░░░░░░ 60% │ └─────────────────────────────┘
+Resultado: ┌─────────────────────────────┐ │ "Hoy vendí quince tortas │ │ a veinticinco bolivianos" │ │ │ │ [✓ Enviar] [🎤 Grabar otra] │ └─────────────────────────────┘
+
+**2. Salida por Audio**
+Configuración: ┌─────────────────────────────────────────┐ │ Preferencias de Audio │ ├─────────────────────────────────────────┤ │ Lectura automática de mensajes │ │ ☑ Leer respuestas del agente en voz │ │ ☐ Leer notificaciones │ │ │ │ Velocidad de lectura: │ │ ○ Lento ● Normal ○ Rápido │ │ │ │ Voz: │ │ ● Femenina ○ Masculina │ │ │ │ [Probar] [Guardar] │ └─────────────────────────────────────────┘
+En conversación: ┌─────────────────────────────────────────┐ │ [Agente] Para calcular tu ganancia... │ │ [🔊 Escuchar este mensaje] │ │ [▶️ Reproducir] [⏸️ Pausar] [⏩ x1.5] │ └─────────────────────────────────────────┘
+
+**3. Tamaño de Fuente Ajustable**
+Configuración: ┌─────────────────────────────────────────┐ │ Tamaño de texto │ ├─────────────────────────────────────────┤ │ ○ Pequeño (para expertos) │ │ ● Normal (recomendado) │ │ ○ Grande (más fácil de leer) │ │ ○ Muy grande (máxima visibilidad) │ │ │ │ Vista previa: │ │ ┌─────────────────────────────────┐ │ │ │ Así se verá el texto │ │ │ │ en la aplicación │ │ │ └─────────────────────────────────┘ │ │ │ │ [Aplicar] │ └─────────────────────────────────────────┘
+
+**4. Modo Alto Contraste**
+Para usuarios con problemas de vista:
+NORMAL: Fondo: Blanco #FFFFFF Texto: Gris oscuro #333333 Botones: Azul #2563EB
+ALTO CONTRASTE: Fondo: Negro #000000 Texto: Blanco puro #FFFFFF Botones: Amarillo brillante #FCD34D Bordes: Blanco grueso 3px
+Activación: Configuración > Accesibilidad > Alto contraste
+
+**5. Tutorial Interactivo (Primera Vez)**
+PANTALLA 1: ┌─────────────────────────────────────────┐ │ ¡Bienvenida a EmprendIA! 👋 │ ├─────────────────────────────────────────┤ │ Te voy a enseñar cómo usar la app │ │ en 4 pasos simples. │ │ │ │ [Ilustración: Dedo señalando pantalla] │ │ │ │ Toca aquí para comenzar ↓ │ │ [▶️ Empezar tutorial] │ │ │ │ [O si ya sabes, toca aquí →] │ │ [Saltar] │ └─────────────────────────────────────────┘
+PANTALLA 2: ┌─────────────────────────────────────────┐ │ PASO 1: Tu Mentor de IA 🤖 │ ├─────────────────────────────────────────┤ │ Aquí puedes hablar con tu mentor │ │ cuando necesites ayuda. │ │ │ │ [Señala el ícono de chat] │ │ ↓↓↓↓ │ │ [💬] │ │ │ │ Puedes escribir o hablar por voz. │ │ │ │ [Probemos →] [Siguiente →] │ └─────────────────────────────────────────┘
+INTERACTIVO: ┌─────────────────────────────────────────┐ │ ¡Muy bien! Ahora tú │ ├─────────────────────────────────────────┤ │ Presiona el botón de micrófono 🎤 │ │ y di "Hola" │ │ │ │ [Esperando tu voz...] │ │ [🎤] ← Presiona aquí │ └─────────────────────────────────────────┘
+Y así con cada feature principal...
+
+**6. Modo Offline Básico**
+Cuando no hay internet:
+┌─────────────────────────────────────────┐ │ ⚠️ Sin conexión a internet │ ├─────────────────────────────────────────┤ │ Puedes seguir usando: │ │ │ │ ✅ Ver tus ventas registradas │ │ ✅ Calculadora de precios (offline) │ │ ✅ Leer mensajes anteriores │ │ ✅ Ver proveedores guardados │ │ │ │ ❌ No puedes: │ │ - Chatear con agente nuevo │ │ - Actualizar marketplace │ │ - Generar contenido nuevo │ │ │ │ Cuando tengas internet, todo │ │ se sincronizará automáticamente. │ │ │ │ [Entendido] │ └─────────────────────────────────────────┘
+FAQ offline cacheadas:
+¿Cómo calculo mi precio?
+¿Cómo consigo más clientes?
+¿Dónde puedo pedir un préstamo? (Respuestas genéricas pre-descargadas)
+
+**7. Lenguaje Simple y Claro**
+❌ MAL: "Optimiza tu ROI mediante estrategias de marketing de contenido omnicanal"
+✅ BIEN: "Gana más clientes compartiendo fotos de tus productos en redes sociales"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ MAL: "Proyección de flujo de caja trimestral"
+✅ BIEN: "¿Cuánto vas a ganar los próximos 3 meses?"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REGLAS:
+Oraciones cortas (máximo 20 palabras)
+Voz activa, no pasiva
+"Tú" en vez de "usted"
+Preguntas directas
+Ejemplos con números bolivianos
+Emojis moderados (máximo 2 por mensaje)
+
+**Gemini API (Google)**
+Uso: Generación de contenido multimedia Endpoint: https://generativelanguage.googleapis.com/v1/models Modelos:
+gemini-pro: Texto
+gemini-pro-vision: Texto + Imágenes
+gemini-1.5-pro: Multimodal avanzado
+Casos de uso:
+Generar scripts de podcasts
+Crear infografías personalizadas
+Análisis de imágenes de productos
+Generación de planes de acción
+Rate Limits: 60 requests/min (free tier) Costo: Gratis hasta 1500 requests/día
+
+**Whisper API / Google Speech-to-Text**
+Uso: Transcripción de audio a texto
+Opción A: OpenAI Whisper API Endpoint: https://api.openai.com/v1/audio/transcriptions Ventaja: Muy preciso, multilenguaje Costo: $0.006 por minuto
+Opción B: Google Speech-to-Text Endpoint: https://speech.googleapis.com/v1/speech:recognize Ventaja: Gratis primeros 60 min/mes Mejor para: Español boliviano (dialectos)
+Configuración: { "config": { "language_code": "es-BO", "enable_automatic_punctuation": true, "model": "latest_long" }, "audio": { "content": "[base64_audio]" } }
+
+**ElevenLabs / Google Text-to-Speech**
+Uso: Convertir texto a audio natural
+Opción A: ElevenLabs (mejor calidad) Endpoint: https://api.elevenlabs.io/v1/text-to-speech Voces: Seleccionar voz femenina latina Costo: $5/mes por 30,000 caracteres
+Opción B: Google TTS (más económico) Endpoint: https://texttospeech.googleapis.com/v1/text:synthesize Configuración: { "voice": { "language_code": "es-US", "name": "es-US-Standard-A", // Voz femenina "ssml_gender": "FEMALE" }, "audioConfig": { "audioEncoding": "MP3", "speaking_rate": 0.9 // Un poco más lento } } Costo: Gratis primeros 4M caracteres/mes
+
+### **6.2 Servicios de Comunicación**
+
+**Twilio (SMS/WhatsApp)**
+Uso: Envío de OTP, notificaciones críticas
+SMS OTP: POST https://api.twilio.com/2010-04-01/Accounts/{AccountSid}/Messages.json Body: { "To": "+59176123456", "From": "+1234567890", "Body": "Tu código EmprendIA es: 123456" } Costo: $0.04 por SMS en Bolivia
+WhatsApp (Fase 2):
+Requiere Business API approval
+Plantillas pre-aprobadas por WhatsApp
+Ideal para notificaciones transaccionales
+
+**Expo Push Notifications**
+Uso: Notificaciones push en app
+Endpoint: https://exp.host/--/api/v2/push/send Headers: { "Accept": "application/json", "Content-Type": "application/json" } Body: { "to": "[expo_push_token]", "title": "¡Nuevo logro desbloqueado!", "body": "Ganaste +200 pts", "data": { "route": "/achievements" }, "sound": "default", "priority": "high" }
+Gratis hasta 1M notificaciones/mes
+
+### **6.3 Almacenamiento de Assets**
+
+**Cloudinary**
+Uso: Imágenes, audios, PDFs generados
+Upload: POST https://api.cloudinary.com/v1_1/{cloud_name}/upload
+Soporta transformaciones on-the-fly
+CDN automático
+Optimización de imágenes
+Ventajas:
+25 GB storage gratis
+25 GB bandwidth/mes gratis
+Thumbnails automáticos
+URLs optimizadas para mobile
+Ejemplo URL transformada: https://res.cloudinary.com/emprend-ia/image/upload/ w_400,h_300,c_fill,f_auto,q_auto/ podcast_covers/user_123_nov2024.jpg
+^ Resize, crop, format automático, calidad adaptativa
+
+**Supabase Storage**
+Uso: Almacenamiento de archivos de usuarios
+Ventajas:
+Integrado con Supabase (si usas)
+Row Level Security (RLS)
+CDN incluido
+1 GB gratis
+Estructura de buckets:
+user_documents/
+generated_content/
+profile_pictures/
+business_photos/
+
+### **6.4 Analytics**
+
+**Mixpanel**
+Uso: Tracking de comportamiento de usuarios
+Eventos a trackear:
+user_registered
+chat_message_sent
+financial_transaction_added
+supplier_contacted
+event_attended
+achievement_unlocked
+content_consumed
+app_opened
+Propiedades de usuario:
+business_type
+zone
+level
+cohort
+org (si es beneficiario ONG)
+Plan gratuito: 100K eventos/mes
+
+**Google Analytics 4**
+Uso: Métricas básicas de app
+Eventos automáticos:
+Instalaciones
+Sesiones
+Crashes
+Pantallas vistas
+Custom events:
+purchase (conexión con proveedor)
+level_up (subir de nivel)
+tutorial_complete
+Completamente gratis
+
+### **6.5 Pagos (Fase 2)**
+
+**Mercado Pago Bolivia**
+Uso: Suscripciones premium de usuarios
+Para implementar cuando sea B2C:
+QR estáticos por usuario
+Links de pago únicos
+Webhooks para confirmación
+Comisión: 5.99% + 2 Bs por transacción
+
+---
+
+## 7. ROADMAP DE DESARROLLO
+
+### **7.1 Fase 1: MVP (Semanas 1-4)**
+
+**Semana 1: Fundación**
+- [ ] Setup del proyecto React Native con Expo
+- [ ] Configuración de Supabase (DB + Auth)
+- [ ] Diseño de esquema de base de datos
+- [ ] Setup de repositorio Git + CI/CD básico
+- [ ] Diseño de sistema de componentes UI (Figma)
+
+**Entregables:**
+- Proyecto inicializado y desplegado en Expo
+- Base de datos creada con tablas principales
+- Design system básico aprobado
+
+---
+
+**Semana 2: Core Features**
+- [ ] Onboarding + Autenticación (Phone OTP)
+- [ ] Chat UI con agentes (texto solamente)
+- [ ] Integración Claude API
+- [ ] Sistema de prompts por agente
+- [ ] Navegación entre pantallas principales
+
+**Entregables:**
+- Usuario puede registrarse y loguearse
+- Chat funcional con Agente General
+- Persistencia de conversaciones en DB
+
+---
+
+**Semana 3: Features Clave**
+- [ ] Dashboard financiero (registro manual)
+- [ ] Calculadora de pricing
+- [ ] Sistema de detección de abandono (básico)
+- [ ] Notificaciones push
+- [ ] Entrada por voz (Whisper API)
+
+**Entregables:**
+- Usuario puede registrar ventas/costos
+- Ver gráficas simples de finanzas
+- Recibe alertas si está inactivo
+
+---
+
+**Semana 4: Polish + Testing**
+- [ ] Testing con 10 usuarios beta
+- [ ] Fixes de bugs críticos
+- [ ] Optimización de performance
+- [ ] Preparación para App Store/Play Store
+- [ ] Documentación técnica
+
+**Entregables:**
+- App lista para piloto con Save the Children
+- Build de producción (APK/IPA)
+- 50 usuarios de prueba onboarded
+
+---
+
+### **7.2 Fase 2: Features Avanzados (Semanas 5-8)**
+
+**Semana 5-6:**
+- [ ] Marketplace de proveedores
+- [ ] Sistema de comunidad/cohortes
+- [ ] Eventos y calendario
+- [ ] Múltiples agentes especializados
+- [ ] Panel web admin para ONGs (v1)
+
+**Semana 7-8:**
+- [ ] Generación de contenido con Gemini
+- [ ] Gamificación completa
+- [ ] Conexión con microfinancieras
+- [ ] Marketplace de creadores
+- [ ] Modo offline robusto
+
+---
+
+### **7.3 Fase 3: Escala (Semanas 9-12)**
+
+- [ ] Optimización para 2,000+ usuarios concurrentes
+- [ ] Machine learning para mejores recomendaciones
+- [ ] Sistema de referidos
+- [ ] Múltiples idiomas (Quechua, Aymara)
+- [ ] Integración con WhatsApp Business API
+- [ ] Reportes avanzados para ONGs
+- [ ] Certificaciones digitales
+- [ ] Programa de mentores oficiales
+
+---
+
+## 8. MÉTRICAS DE ÉXITO
+
+### **8.1 KPIs de Producto**
+
+**Adopción:**
+- Usuarios registrados/mes
+- Tasa de completación de onboarding
+- Daily Active Users (DAU)
+- Monthly Active Users (MAU)
+- Ratio DAU/MAU (target: >20%)
+
+**Engagement:**
+- Promedio de mensajes/usuario/día (target: >5)
+- Tiempo promedio en app/sesión (target: >10 min)
+- Frecuencia de uso (target: >4 días/semana)
+- Tasa de apertura de notificaciones (target: >40%)
+
+**Retención:**
+- Retención Día 7 (target: >60%)
+- Retención Día 30 (target: >40%)
+- Retención Mes 3 (target: >30%)
+- **Retención vs. programas tradicionales: +60pp** (22% → 82%)
+
+**Conversión:**
+- % usuarios que registran finanzas (target: >70%)
+- % usuarios que conectan con proveedores (target: >25%)
+- % usuarios que aplican a microcrédito (target: >10%)
+- % usuarios que asisten a eventos (target: >20%)
+
+**Valor Generado:**
+- Ingreso promedio/emprendedor/mes (target: >2,500 Bs)
+- Ahorros generados vía proveedores (target: >500 Bs/usuario)
+- Créditos obtenidos (target: >5,000 Bs promedio)
+
+---
+
+### **8.2 KPIs de Negocio (B2B)**
+
+**Adquisición:**
+- ONGs clientes (target: 3 en Q1, 8 en Q2)
+- Beneficiarios totales (target: 500 en Q1, 2000 en Q2)
+- Cost per Acquisition (CPA) de ONG
+
+**Revenue:**
+- MRR (Monthly Recurring Revenue)
+- ARR (Annual Recurring Revenue)
+- Customer Lifetime Value (LTV)
+- Churn rate de ONGs (target: <10% anual)
+
+**Satisfacción:**
+- NPS de emprendedores (target: >50)
+- NPS de ONGs (target: >70)
+- Tasa de renovación de contratos (target: >90%)
+
+---
+
+## 9. SEGURIDAD Y PRIVACIDAD
+
+### **9.1 Protección de Datos**
+
+**Datos Sensibles:**
+Categorías de datos:
+Identificación: Nombre, CI, teléfono
+Financieros: Ingresos, costos, deudas
+Geolocalización: Zona, dirección
+Conversaciones: Todo el historial de chat
+Comportamiento: Patrones de uso
+Medidas de protección: ✅ Encriptación en tránsito (TLS 1.3) ✅ Encriptación en reposo (AES-256) ✅ Passwords hasheados (bcrypt) ✅ Tokens JWT con expiración corta (1h) ✅ Row Level Security (RLS) en Supabase
+
+**Políticas de Acceso:**
+```sql
+-- Usuarios solo ven sus propios datos
+CREATE POLICY user_isolation ON users
+    FOR ALL
+    USING (auth.uid() = id);
+
+-- ONGs solo ven sus beneficiarios
+CREATE POLICY org_beneficiaries ON users
+    FOR SELECT
+    USING (org_id = (
+        SELECT org_id FROM admin_users 
+        WHERE id = auth.uid()
+    ));
+
+-- Conversaciones privadas
+CREATE POLICY user_conversations ON conversations
+    FOR ALL
+    USING (user_id = auth.uid());
+```
+
+### **9.2 Compliance**
+
+**Ley 164 de Bolivia (Telecomunicaciones):**
+- ✅ Consentimiento explícito para recolección de datos
+- ✅ Derecho a acceso, rectificación, eliminación
+- ✅ Notificación en caso de brecha de seguridad
+
+**GDPR (Si expanden a Europa):**
+- ✅ Privacy by design
+- ✅ Right to be forgotten
+- ✅ Data portability
+
+**Términos y Condiciones:**
+Mostrar en onboarding: ┌─────────────────────────────────────────┐ │ Antes de continuar │ ├─────────────────────────────────────────┤ │ ☐ Acepto los Términos y Condiciones │ │ [Leer términos completos] │ │ │ │ ☐ Acepto la Política de Privacidad │ │ [Leer política] │ │ │ │ 🔒 Tus datos están protegidos │ │ Nunca compartiremos tu información │ │ sin tu permiso. │ │ │ │ [Continuar] │ └─────────────────────────────────────────┘
+
+---
+
+## 10. CONSIDERACIONES FINALES
+
+### **10.1 Deuda Técnica a Evitar**
+
+❌ **No hacer:**
+- Hardcodear prompts en código (usar DB o archivos de config)
+- Guardar API keys en código (usar env variables)
+- Ignorar manejo de errores de red
+- Asumir que siempre hay internet
+- No testear en dispositivos de gama baja
+- Usar imágenes pesadas sin optimizar
+- No implementar rate limiting en APIs
+
+✅ **Sí hacer:**
+- Modularizar código desde día 1
+- Escribir tests para lógica crítica
+- Documentar decisiones arquitectónicas
+- Monitorear performance en producción
+- Implementar feature flags
+- Logging estructurado
+- Backups automáticos de BD
+
+---
+
+### **10.2 Preguntas para el Equipo**
+
+Antes de empezar desarrollo, resolver:
+
+1. **Stack definitivo:** ¿React Native o Flutter?
+2. **Backend:** ¿Supabase, Firebase o custom?
+3. **CI/CD:** ¿Expo EAS o GitHub Actions + Fastlane?
+4. **Hosting:** ¿Dónde deployar backend/admin panel?
+5. **Monitoreo:** ¿Sentry para error tracking?
+6. **Testing:** ¿Qué framework? (Jest, Detox)
+7. **Design handoff:** ¿Figma export a código?
+
+---
+
+## ✅ DOCUMENTO FINALIZADO
+
+**Este documento contiene:**
+- ✅ Arquitectura completa del sistema
+- ✅ Especificaciones funcionales de 12 módulos
+- ✅ Diseño de base de datos con 25+ tablas
+- ✅ Flujos de usuario detallados
+- ✅ Mockups de UI con dimensiones exactas
+- ✅ Integraciones con APIs externas
+- ✅ Consideraciones de UX/accesibilidad
+- ✅ Roadmap de 12 semanas
+- ✅ KPIs y métricas de éxito
+- ✅ Seguridad y compliance
+
+**Total:** ~15,000 palabras de especificaciones técnicas
+
+---
+
+**¿Listo para desarrollo?**
+
+El equipo de desarrollo tiene TODO lo necesario para construir EmprendIA v2.0. 
+
+**Próximos pasos sugeridos:**
+1. Revisar documento completo con equipo técnico
+2. Crear tickets en sistema de project management (Jira/Linear)
+3. Dividir trabajo por sprints semanales
+4. Asignar responsabilidades específicas
+5. Setup de ambiente de desarrollo
+6. ¡Empezar a construir!
+

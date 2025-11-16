@@ -1,0 +1,88 @@
+{
+  "La Paz": {
+    "pan_integral_500g": {
+      "current": 9.48,
+      "unit": "Bs",
+      "history_30d": [9.50, 9.45, 9.48, 9.50, 9.48, 9.47, 9.48],
+      "trend": "stable"
+    },
+    "leche_fresca_1l": {
+      "current": 7.57,
+      "unit": "Bs",
+      "history_30d": [7.60, 7.55, 7.57, 7.58, 7.57, 7.56, 7.57],
+      "trend": "stable"
+    },
+    "carne_roja_kg": {
+      "current": 43.73,
+      "unit": "Bs",
+      "history_30d": [43.00, 43.50, 43.70, 43.75, 43.73, 43.80, 43.73],
+      "trend": "increasing"
+    },
+    "pollo_kg": {
+      "current": 32.15,
+      "unit": "Bs",
+      "history_30d": [32.00, 32.10, 32.15, 32.20, 32.15, 32.12, 32.15],
+      "trend": "stable"
+    },
+    "tomate_lb": {
+      "current": 3.64,
+      "unit": "Bs",
+      "history_30d": [4.00, 3.80, 3.70, 3.65, 3.64, 3.60, 3.64],
+      "trend": "decreasing"
+    },
+    "restaurant_meal_economic": {
+      "current": 20.00,
+      "unit": "Bs",
+      "history_30d": [20.00, 20.00, 20.00, 20.00, 20.00, 20.00, 20.00],
+      "trend": "stable"
+    },
+    "restaurant_meal_medium": {
+      "current": 200.00,
+      "unit": "Bs/pareja",
+      "history_30d": [200.00, 200.00, 200.00, 195.00, 200.00, 200.00, 200.00],
+      "trend": "stable"
+    }
+  },
+  "Santa Cruz": {
+    "pan_integral_500g": {
+      "current": 9.20,
+      "unit": "Bs",
+      "history_30d": [9.25, 9.20, 9.20, 9.22, 9.20, 9.18, 9.20],
+      "trend": "stable"
+    },
+    "carne_roja_kg": {
+      "current": 42.50,
+      "unit": "Bs",
+      "history_30d": [42.00, 42.30, 42.50, 42.55, 42.50, 42.45, 42.50],
+      "trend": "increasing"
+    },
+    "restaurant_meal_economic": {
+      "current": 18.00,
+      "unit": "Bs",
+      "history_30d": [18.00, 18.00, 18.00, 18.00, 18.00, 18.00, 18.00],
+      "trend": "stable"
+    },
+    "restaurant_meal_medium": {
+      "current": 180.00,
+      "unit": "Bs/pareja",
+      "history_30d": [180.00, 180.00, 180.00, 175.00, 180.00, 180.00, 180.00],
+      "trend": "stable"
+    }
+  },
+  "Cochabamba": {
+    "pan_integral_500g": {
+      "current": 8.90,
+      "unit": "Bs",
+      "history_30d": [9.00, 8.95, 8.90, 8.92, 8.90, 8.88, 8.90],
+      "trend": "decreasing"
+    },
+    "carne_roja_kg": {
+      "current": 41.00,
+      "unit": "Bs",
+      "history_30d": [40.50, 40.80, 41.00, 41.10, 41.00, 41.05, 41.00],
+      "trend": "stable"
+    }
+  }
+}
+
+
